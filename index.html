@@ -86,6 +86,33 @@ details.report .body{padding:0 16px 14px}
 .msg h1{font-size:1.3rem;margin:0 0 8px}
 .loading{text-align:center;color:var(--muted);padding:60px 0}
 .en{direction:ltr;unicode-bidi:embed}
+.filterbar{display:flex;gap:8px;margin-top:10px}
+.filterbar button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:9px 6px;font-size:.95rem;font-family:inherit;cursor:pointer}
+.filterbar button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+details.group{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  margin-top:12px;box-shadow:var(--shadow);overflow:hidden}
+details.group>summary{cursor:pointer;padding:15px 16px;font-weight:800;font-size:1.05rem;
+  list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px}
+details.group>summary::-webkit-details-marker{display:none}
+details.group>summary .gcount{color:var(--muted);font-weight:500;font-size:.88rem}
+details.group>summary .chev{color:var(--muted);transition:transform .15s}
+details.group[open]>summary .chev{transform:rotate(180deg)}
+.grows{border-top:1px solid var(--line)}
+button.trow{display:block;width:100%;text-align:right;background:none;border:none;
+  border-bottom:1px solid var(--line);padding:12px 16px;font-family:inherit;color:var(--ink);
+  cursor:pointer;font-size:1rem}
+button.trow:last-child{border-bottom:none}
+button.trow:active{background:var(--accent-soft)}
+button.trow .rhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+button.trow .rname{font-weight:700}
+button.trow .rname-en{color:var(--muted);font-size:.78rem;font-weight:400}
+button.trow .rval{font-size:1.25rem;font-weight:800;direction:ltr;white-space:nowrap}
+button.trow .rval small{font-size:.78rem;font-weight:600;color:var(--muted)}
+button.trow.out{background:var(--bad-soft)}
+button.trow .rmeta{color:var(--muted);font-size:.84rem;margin-top:2px}
+button.trow .rchange{font-size:.84rem;margin-top:2px}
+.noresults{color:var(--muted);text-align:center;padding:24px 0;display:none}
 @media (max-width:560px){.card .val{font-size:1.7rem}header.top h1{font-size:1.25rem}}
 </style>
 </head>
@@ -114,8 +141,22 @@ const AR_NAMES={
  "HDL Cholesterol":"الكوليسترول النافع HDL","LDL Cholesterol":"الكوليسترول الضار LDL",
  "VLDL Cholesterol":"VLDL","Non HDL Cholesterol":"Non-HDL",
  "RBCs":"كرات الدم الحمراء","WBCs":"كرات الدم البيضاء",
- "Platelet Count":"الصفائح الدموية","Haematocrit (HCT)":"الهيماتوكريت"
+ "Platelet Count":"الصفائح الدموية","Haematocrit (HCT)":"الهيماتوكريت",
+ "MCV":"حجم كرة الدم MCV","MCH":"MCH","MCHC":"MCHC","RDW":"RDW"
 };
+const GROUPS=[
+ {name:"كلى وبول",tests:["Creatinine (Serum)","Blood Urea (Serum)","BUN (Serum)",
+   "Albumin / Creatinine Ratio","Albumin in urine (Random)","Creatinine in Urine",
+   "eGFR (CKD-EPI 2021)","Albumin (Serum)"]},
+ {name:"دم",tests:["Haemoglobin","RBCs","Haematocrit (HCT)","MCV","MCH","MCHC",
+   "RDW","Platelet Count","WBCs"]},
+ {name:"فيتامينات وهرمونات",tests:["Vitamin D (25-Hydroxyvitamin D)",
+   "Parathyroid Hormone (PTH)","Ferritin","Iron","HbA1c"]},
+ {name:"دهون",tests:["Cholesterol, Total","Triglycerides","HDL Cholesterol",
+   "LDL Cholesterol","VLDL Cholesterol","Non HDL Cholesterol"]},
+ {name:"أملاح ومعادن",tests:["Sodium","Potassium","Calcium","Phosphorus",
+   "Bicarbonate","Uric Acid (Serum)"]}
+];
 const KEY_TESTS=["Creatinine (Serum)","Blood Urea (Serum)","Albumin / Creatinine Ratio",
  "Vitamin D (25-Hydroxyvitamin D)","Haemoglobin","Uric Acid (Serum)"];
 const LOG_TESTS=new Set(["Albumin in urine (Random)","Albumin / Creatinine Ratio"]);
@@ -203,6 +244,44 @@ function cardHTML(name){
     ${refBar(last)}${sparkline(pts)}${change}
   </div>`;
 }
+function changeHTML(pts){
+  if(pts.length<2)return "";
+  const last=pts[pts.length-1],prev=pts[pts.length-2];
+  const diff=last.value-prev.value;
+  const pct=prev.value?diff/Math.abs(prev.value)*100:0;
+  const arrow=diff>0?"▲":diff<0?"▼":"■";
+  const cls=diff>0?"up":diff<0?"down":"";
+  return `<span class="${cls} en" style="${diff>0?"color:var(--bad)":diff<0?"color:var(--ok)":""};font-weight:700">${arrow} ${diff>0?"+":""}${(+diff.toFixed(3))} (${pct>0?"+":""}${pct.toFixed(1)}%)</span>`;
+}
+function rowHTML(name){
+  const pts=SERIES.get(name);if(!pts||!pts.length)return "";
+  const last=pts[pts.length-1],out=outOfRange(last);
+  const search=((AR_NAMES[name]||"")+" "+name).toLowerCase();
+  return `<button type="button" class="trow ${out?"out":""}" data-test="${esc(name)}"
+    data-out="${out?1:0}" data-search="${esc(search)}">
+    <span class="rhead"><span class="rname">${esc(AR_NAMES[name]||name)}
+      <span class="rname-en en">${esc(name)}</span></span>
+      <span class="rval">${esc(last.valueDisplay)} <small>${esc(last.unit)}</small></span></span>
+    <span class="rmeta" style="display:block">${fmtDate(last.date)} · <span class="en">${esc(last.lab)}</span>
+      <span class="badge ${out?"bad":"ok"}">${out?"خارج النطاق":"داخل النطاق"}</span>
+      · النطاق المرجعي: <span class="en">${esc(last.refText)}</span></span>
+    ${pts.length>1?`<span class="rchange" style="display:block">عن القراءة السابقة: ${changeHTML(pts)}</span>`:""}
+  </button>`;
+}
+function groupsHTML(){
+  const assigned=new Set(GROUPS.flatMap(g=>g.tests));
+  const other=[...SERIES.keys()].filter(n=>!assigned.has(n)).sort();
+  const groups=[...GROUPS.map(g=>({name:g.name,tests:g.tests.filter(n=>SERIES.has(n))})),
+    {name:"أخرى",tests:other}].filter(g=>g.tests.length);
+  return groups.map((g,i)=>{
+    const outN=g.tests.filter(n=>{const p=SERIES.get(n);return outOfRange(p[p.length-1]);}).length;
+    return `<details class="group" data-group="${esc(g.name)}" ${i===0?"open":""}>
+      <summary><span>${esc(g.name)} <span class="gcount">(${g.tests.length} تحليل${outN?` · ${outN} خارج النطاق`:""})</span></span>
+      <span class="chev">▾</span></summary>
+      <div class="grows">${g.tests.map(rowHTML).join("")}</div>
+    </details>`;
+  }).join("");
+}
 function chartSVG(name,useLog){
   const pts=SERIES.get(name);if(!pts||!pts.length)return "<p>لا توجد قراءات.</p>";
   const w=880,h=340,pl=64,pr=18,pt=18,pb=44;
@@ -288,12 +367,14 @@ function render(){
 
   <section class="tab active" id="tab-overview">
     <div class="grid">${KEY_TESTS.map(cardHTML).join("")}</div>
-    <h2 class="sec">كل التحاليل — أحدث قيمة</h2>
-    <input type="search" id="search" placeholder="ابحث عن تحليل…">
-    <div class="grid" id="all-cards" style="margin-top:12px">
-      ${allTests.filter(n=>!KEY_TESTS.includes(n)).map(n=>
-        `<div data-name="${esc((AR_NAMES[n]||"")+" "+n).toLowerCase()}">${cardHTML(n)}</div>`).join("")}
+    <h2 class="sec">كل التحاليل حسب المجموعة — أحدث قيمة</h2>
+    <input type="search" id="search" placeholder="ابحث عن تحليل بالعربي أو الإنجليزي…">
+    <div class="filterbar" role="group" aria-label="فلتر النطاق المرجعي">
+      <button type="button" id="filter-all" class="active">الكل</button>
+      <button type="button" id="filter-out">خارج النطاق فقط</button>
     </div>
+    <div id="groups">${groupsHTML()}</div>
+    <p class="noresults" id="no-results">لا توجد تحاليل مطابقة.</p>
   </section>
 
   <section class="tab" id="tab-trend">
@@ -338,12 +419,6 @@ function render(){
         s.classList.toggle("active",s.id==="tab-"+btn.dataset.tab));
     });
   });
-  const search=document.getElementById("search");
-  search.addEventListener("input",()=>{
-    const q=search.value.trim().toLowerCase();
-    document.querySelectorAll("#all-cards > div").forEach(d=>{
-      d.style.display=!q||d.dataset.name.includes(q)?"":"none";});
-  });
   const sel=document.getElementById("test-select");
   const logToggle=document.getElementById("log-toggle");
   function drawChart(){
@@ -358,6 +433,42 @@ function render(){
   sel.addEventListener("change",drawChart);
   logToggle.addEventListener("change",drawChart);
   drawChart();
+
+  // Grouped overview: search, out-of-range filter, tap-to-trend
+  let filterOut=false;
+  const search=document.getElementById("search");
+  const btnAll=document.getElementById("filter-all");
+  const btnOut=document.getElementById("filter-out");
+  function applyFilter(){
+    const q=search.value.trim().toLowerCase();
+    const filtering=!!q||filterOut;
+    let anyVisible=false;
+    document.querySelectorAll("details.group").forEach((g,gi)=>{
+      let groupVisible=false;
+      g.querySelectorAll("button.trow").forEach(row=>{
+        const show=(!q||row.dataset.search.includes(q))&&(!filterOut||row.dataset.out==="1");
+        row.style.display=show?"":"none";
+        if(show)groupVisible=true;
+      });
+      g.style.display=groupVisible?"":"none";
+      if(groupVisible)anyVisible=true;
+      g.open=filtering?groupVisible:gi===0;
+    });
+    document.getElementById("no-results").style.display=anyVisible?"none":"block";
+    btnAll.classList.toggle("active",!filterOut);
+    btnOut.classList.toggle("active",filterOut);
+  }
+  search.addEventListener("input",applyFilter);
+  btnAll.addEventListener("click",()=>{filterOut=false;applyFilter();});
+  btnOut.addEventListener("click",()=>{filterOut=true;applyFilter();});
+  document.querySelectorAll("button.trow").forEach(row=>{
+    row.addEventListener("click",()=>{
+      sel.value=row.dataset.test;
+      drawChart();
+      document.querySelector('nav.tabs button[data-tab="trend"]').click();
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+  });
 }
 async function main(){
   const keyBytes=keyFromHash();
