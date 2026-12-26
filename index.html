@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>نتائج التحاليل</title>
+<style>
+:root{
+  --bg:#f4f7f9;--card:#ffffff;--ink:#16303c;--muted:#5d7480;--line:#dde7ec;
+  --accent:#0e7c86;--accent-soft:#e3f2f3;--bad:#b42318;--bad-soft:#fdecea;
+  --ok:#1c7c4d;--ok-soft:#e6f4ec;--warn:#9a6a00;--warn-soft:#fdf3d7;
+  --radius:16px;--shadow:0 1px 3px rgba(22,48,60,.07),0 6px 18px rgba(22,48,60,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e171c;--card:#16242c;--ink:#e8f1f5;--muted:#9db4bf;--line:#263a44;
+  --accent:#35b6c2;--accent-soft:#12333a;--bad:#ff8a7a;--bad-soft:#3a1d1a;
+  --ok:#5fce96;--ok-soft:#14301f;--warn:#f2c14e;--warn-soft:#38300f;
+  --shadow:0 1px 3px rgba(0,0,0,.4);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic","Helvetica Neue",Arial,sans-serif;
+  line-height:1.55;-webkit-text-size-adjust:100%}
+.wrap{max-width:960px;margin:0 auto;padding:16px 14px 48px}
+header.top{background:linear-gradient(135deg,var(--accent),#0a5a63);color:#fff;
+  border-radius:var(--radius);padding:20px 18px;box-shadow:var(--shadow)}
+header.top h1{margin:0 0 4px;font-size:1.45rem;font-weight:700}
+header.top .sub{opacity:.92;font-size:.95rem}
+header.top .stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+header.top .stat{background:rgba(255,255,255,.16);border-radius:10px;padding:6px 12px;font-size:.88rem}
+nav.tabs{display:flex;gap:8px;margin:16px 0;position:sticky;top:0;background:var(--bg);
+  padding:8px 0;z-index:5}
+nav.tabs button{flex:1;border:1px solid var(--line);background:var(--card);color:var(--ink);
+  border-radius:999px;padding:10px 6px;font-size:1rem;font-family:inherit;cursor:pointer}
+nav.tabs button.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+section.tab{display:none}
+section.tab.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow)}
+.card .tname{font-size:.98rem;font-weight:700}
+.card .tname-en{direction:ltr;text-align:right;color:var(--muted);font-size:.8rem;font-weight:400}
+.card .val{font-size:2rem;font-weight:800;margin:6px 0 0;direction:ltr;text-align:right}
+.card .val small{font-size:.85rem;font-weight:600;color:var(--muted)}
+.card .meta{color:var(--muted);font-size:.86rem;margin-top:2px}
+.badge{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.8rem;font-weight:700}
+.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.badge.ok{background:var(--ok-soft);color:var(--ok)}
+.badge.warn{background:var(--warn-soft);color:var(--warn)}
+.change{font-size:.86rem;margin-top:6px}
+.change .up{color:var(--bad);font-weight:700}
+.change .down{color:var(--ok);font-weight:700}
+.spark{margin-top:10px}
+.refbar{height:8px;border-radius:99px;background:var(--line);position:relative;margin-top:12px}
+.refbar .zone{position:absolute;top:0;bottom:0;background:var(--ok);opacity:.55;border-radius:99px}
+.refbar .dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;
+  background:var(--accent);border:2px solid var(--card);transform:translate(50%,-50%)}
+.refbar .dot.bad{background:var(--bad)}
+h2.sec{font-size:1.12rem;margin:22px 0 10px}
+select,input[type=search]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--ink);font-size:1rem;font-family:inherit}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow);margin-top:12px}
+.chart-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.toggle{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+tr.out td{background:var(--bad-soft)}
+.flag{font-weight:800;color:var(--bad)}
+.year{font-size:1.15rem;font-weight:800;margin:22px 0 8px;color:var(--accent)}
+details.report{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  margin-bottom:10px;box-shadow:var(--shadow);overflow:hidden}
+details.report summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+details.report summary::-webkit-details-marker{display:none}
+details.report summary .lab{color:var(--muted);font-weight:500}
+details.report .body{padding:0 16px 14px}
+.comment{background:var(--accent-soft);border-radius:10px;padding:10px 12px;font-size:.9rem;
+  margin-top:10px;direction:ltr;text-align:left}
+.disclaimer{color:var(--muted);font-size:.85rem;text-align:center;margin-top:32px}
+.msg{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:28px 20px;text-align:center;box-shadow:var(--shadow);margin-top:40px}
+.msg h1{font-size:1.3rem;margin:0 0 8px}
+.loading{text-align:center;color:var(--muted);padding:60px 0}
+.en{direction:ltr;unicode-bidi:embed}
+@media (max-width:560px){.card .val{font-size:1.7rem}header.top h1{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="loading">جارٍ تحميل النتائج…</div></div>
+
+<script>
+"use strict";
+const AR_NAMES={
+ "Creatinine (Serum)":"الكرياتينين في الدم",
+ "Blood Urea (Serum)":"اليوريا في الدم",
+ "BUN (Serum)":"نيتروجين اليوريا في الدم",
+ "Albumin / Creatinine Ratio":"نسبة الألبومين إلى الكرياتينين",
+ "Albumin in urine (Random)":"الألبومين في البول",
+ "Creatinine in Urine":"الكرياتينين في البول",
+ "Uric Acid (Serum)":"حمض اليوريك",
+ "Vitamin D (25-Hydroxyvitamin D)":"فيتامين د",
+ "Haemoglobin":"الهيموجلوبين",
+ "Parathyroid Hormone (PTH)":"هرمون الغدة الجار درقية (PTH)",
+ "eGFR (CKD-EPI 2021)":"معدل الترشيح الكبيبي eGFR",
+ "Albumin (Serum)":"الألبومين في الدم",
+ "Calcium":"الكالسيوم","Phosphorus":"الفوسفور","Sodium":"الصوديوم",
+ "Potassium":"البوتاسيوم","Bicarbonate":"البيكربونات","Ferritin":"الفيريتين",
+ "Iron":"الحديد","HbA1c":"السكر التراكمي HbA1c",
+ "Cholesterol, Total":"الكوليسترول الكلي","Triglycerides":"الدهون الثلاثية",
+ "HDL Cholesterol":"الكوليسترول النافع HDL","LDL Cholesterol":"الكوليسترول الضار LDL",
+ "VLDL Cholesterol":"VLDL","Non HDL Cholesterol":"Non-HDL",
+ "RBCs":"كرات الدم الحمراء","WBCs":"كرات الدم البيضاء",
+ "Platelet Count":"الصفائح الدموية","Haematocrit (HCT)":"الهيماتوكريت"
+};
+const KEY_TESTS=["Creatinine (Serum)","Blood Urea (Serum)","Albumin / Creatinine Ratio",
+ "Vitamin D (25-Hydroxyvitamin D)","Haemoglobin","Uric Acid (Serum)"];
+const LOG_TESTS=new Set(["Albumin in urine (Random)","Albumin / Creatinine Ratio"]);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate=d=>{const[y,m,dd]=d.split("-");return `${+dd}/${+m}/${y}`;};
+const b64ToBytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+function keyFromHash(){
+  const m=location.hash.match(/[#&]k=([A-Za-z0-9\-_]+)/);
+  if(!m)return null;
+  let s=m[1].replace(/-/g,"+").replace(/_/g,"/");
+  while(s.length%4)s+="=";
+  try{return b64ToBytes(s);}catch(e){return null;}
+}
+function showMessage(title,body){
+  document.getElementById("app").innerHTML=
+   `<div class="msg"><h1>${esc(title)}</h1><p>${esc(body)}</p></div>`;
+}
+let DATA=null, SERIES=new Map();
+
+function buildSeries(){
+  SERIES=new Map();
+  for(const rep of DATA.reports){
+    for(const r of rep.results){
+      if(!SERIES.has(r.testName))SERIES.set(r.testName,[]);
+      SERIES.get(r.testName).push({...r,date:rep.visitDate,lab:rep.labName});
+    }
+  }
+  for(const arr of SERIES.values())arr.sort((a,b)=>a.date<b.date?-1:1);
+}
+function outOfRange(r){
+  if(r.flag==="H"||r.flag==="L")return true;
+  if(r.refLow!=null&&r.value<r.refLow)return true;
+  if(r.refHigh!=null&&r.value>r.refHigh)return true;
+  return false;
+}
+function sparkline(points,w=240,h=44){
+  if(points.length<2)return "";
+  const vals=points.map(p=>p.value);
+  let min=Math.min(...vals),max=Math.max(...vals);
+  if(min===max){min-=1;max+=1;}
+  const pad=(max-min)*0.12;min-=pad;max+=pad;
+  const X=i=>8+(w-16)*i/(points.length-1);
+  const Y=v=>h-6-(h-12)*(v-min)/(max-min);
+  const line=points.map((p,i)=>`${X(i).toFixed(1)},${Y(p.value).toFixed(1)}`).join(" ");
+  const last=points[points.length-1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" aria-hidden="true">
+    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    <circle cx="${X(points.length-1)}" cy="${Y(last.value)}" r="4" fill="${outOfRange(last)?"var(--bad)":"var(--accent)"}"/>
+  </svg>`;
+}
+function refBar(r){
+  if(r.refLow==null&&r.refHigh==null)return "";
+  const lo=r.refLow,hi=r.refHigh;
+  let min,max;
+  if(lo!=null&&hi!=null){const span=hi-lo;min=lo-span*0.7;max=hi+span*0.7;}
+  else if(hi!=null){min=0;max=hi*2.2;}
+  else{min=lo*0.3;max=lo*1.9;}
+  min=Math.min(min,r.value);max=Math.max(max,r.value);
+  const pct=v=>Math.max(0,Math.min(100,(v-min)/(max-min)*100));
+  const zStart=lo!=null?pct(lo):0,zEnd=hi!=null?pct(hi):100;
+  return `<div class="refbar" dir="ltr">
+    <div class="zone" style="left:${zStart}%;width:${Math.max(2,zEnd-zStart)}%"></div>
+    <div class="dot ${outOfRange(r)?"bad":""}" style="left:${pct(r.value)}%"></div></div>`;
+}
+function cardHTML(name){
+  const pts=SERIES.get(name);if(!pts||!pts.length)return "";
+  const last=pts[pts.length-1],prev=pts.length>1?pts[pts.length-2]:null;
+  const out=outOfRange(last);
+  let change="";
+  if(prev){
+    const diff=last.value-prev.value;
+    const pct=prev.value?diff/Math.abs(prev.value)*100:0;
+    const arrow=diff>0?"▲":diff<0?"▼":"■";
+    const cls=diff>0?"up":diff<0?"down":"";
+    change=`<div class="change">عن القراءة السابقة (${fmtDate(prev.date)}):
+      <span class="${cls} en">${arrow} ${diff>0?"+":""}${(+diff.toFixed(3))} (${pct>0?"+":""}${pct.toFixed(1)}%)</span></div>`;
+  }
+  return `<div class="card">
+    <div class="tname">${esc(AR_NAMES[name]||name)}</div>
+    <div class="tname-en">${esc(name)}</div>
+    <div class="val">${esc(last.valueDisplay)} <small>${esc(last.unit)}</small></div>
+    <div class="meta">${fmtDate(last.date)} · ${esc(last.lab)}
+      <span class="badge ${out?"bad":"ok"}">${out?"خارج النطاق المرجعي":"داخل النطاق المرجعي"}</span></div>
+    <div class="meta">النطاق المرجعي: <span class="en">${esc(last.refText)}</span></div>
+    ${refBar(last)}${sparkline(pts)}${change}
+  </div>`;
+}
+function chartSVG(name,useLog){
+  const pts=SERIES.get(name);if(!pts||!pts.length)return "<p>لا توجد قراءات.</p>";
+  const w=880,h=340,pl=64,pr=18,pt=18,pb=44;
+  const t0=new Date(pts[0].date).getTime(),t1=new Date(pts[pts.length-1].date).getTime();
+  const span=Math.max(t1-t0,86400000);
+  const tf=v=>useLog?Math.log10(Math.max(v,0.001)):v;
+  let vals=pts.map(p=>tf(p.value));
+  const last=pts[pts.length-1];
+  let lo=last.refLow,hi=last.refHigh;
+  if(lo!=null)vals.push(tf(lo));if(hi!=null)vals.push(tf(hi));
+  let min=Math.min(...vals),max=Math.max(...vals);
+  if(min===max){min-=1;max+=1;}
+  const pad=(max-min)*0.12;min-=pad;max+=pad;
+  const X=d=>pl+(w-pl-pr)*(new Date(d).getTime()-t0)/span;
+  const Y=v=>pt+(h-pt-pb)*(1-(tf(v)-min)/(max-min));
+  let band="";
+  if(lo!=null||hi!=null){
+    const yTop=hi!=null?Y(hi):pt,yBot=lo!=null?Y(lo):h-pb;
+    band=`<rect x="${pl}" y="${yTop}" width="${w-pl-pr}" height="${Math.max(0,yBot-yTop)}"
+      fill="var(--ok)" opacity="0.13"/>`;
+  }
+  const ticks=5;let grid="";
+  for(let i=0;i<=ticks;i++){
+    const tv=min+(max-min)*i/ticks;
+    const label=useLog?Math.pow(10,tv):tv;
+    const y=pt+(h-pt-pb)*(1-i/ticks);
+    grid+=`<line x1="${pl}" y1="${y}" x2="${w-pr}" y2="${y}" stroke="var(--line)"/>
+      <text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="12" fill="var(--muted)">${
+        label>=100?Math.round(label):(+label.toFixed(2))}</text>`;
+  }
+  const years=[...new Set(pts.map(p=>p.date.slice(0,4)))];
+  let xlabels=years.map(y=>{
+    const x=X(`${y}-07-01`);
+    return x>=pl&&x<=w-pr?`<text x="${x}" y="${h-16}" text-anchor="middle" font-size="12" fill="var(--muted)">${y}</text>`:"";
+  }).join("");
+  const line=pts.map(p=>`${X(p.date).toFixed(1)},${Y(p.value).toFixed(1)}`).join(" ");
+  const dots=pts.map(p=>`<circle cx="${X(p.date)}" cy="${Y(p.value)}" r="4.5"
+    fill="${outOfRange(p)?"var(--bad)":"var(--accent)"}" stroke="var(--card)" stroke-width="1.5">
+    <title>${fmtDate(p.date)} — ${esc(p.valueDisplay)} ${esc(p.unit)} (${esc(p.lab)})</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="رسم تطور ${esc(name)}">
+    ${band}${grid}
+    <polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${dots}${xlabels}</svg>`;
+}
+function readingsTable(name){
+  const pts=[...(SERIES.get(name)||[])].reverse();
+  return `<table><thead><tr><th>التاريخ</th><th>المعمل</th>
+    <th class="num">النتيجة</th><th>النطاق المرجعي</th></tr></thead><tbody>${
+    pts.map(p=>`<tr class="${outOfRange(p)?"out":""}">
+      <td>${fmtDate(p.date)}</td><td class="en">${esc(p.lab)}</td>
+      <td class="num"><strong>${esc(p.valueDisplay)}</strong> ${esc(p.unit)}
+        ${p.flag?`<span class="flag">${esc(p.flag)}</span>`:""}</td>
+      <td class="en">${esc(p.refText)}</td></tr>`).join("")
+  }</tbody></table>`;
+}
+function render(){
+  buildSeries();
+  const reports=[...DATA.reports].sort((a,b)=>a.visitDate<b.visitDate?-1:1);
+  const latest=reports[reports.length-1];
+  const testCount=SERIES.size;
+  const outCount=KEY_TESTS.filter(n=>{const p=SERIES.get(n);return p&&outOfRange(p[p.length-1]);}).length;
+  const allTests=[...SERIES.keys()].sort((a,b)=>
+    (KEY_TESTS.indexOf(a)===-1?99:KEY_TESTS.indexOf(a))-(KEY_TESTS.indexOf(b)===-1?99:KEY_TESTS.indexOf(b))
+    ||a.localeCompare(b));
+  const years=[...new Set(reports.map(r=>r.visitDate.slice(0,4)))].sort().reverse();
+
+  document.getElementById("app").innerHTML=`
+  <header class="top">
+    <h1>نتائج تحاليل ${esc(DATA.patientName)}</h1>
+    <div class="sub">أحدث تقرير: ${fmtDate(latest.visitDate)} · <span class="en">${esc(latest.labName)}</span></div>
+    <div class="stats">
+      <span class="stat">${reports.length} تقرير</span>
+      <span class="stat">${testCount} تحليل متابَع</span>
+      <span class="stat">من ${fmtDate(reports[0].visitDate)} إلى ${fmtDate(latest.visitDate)}</span>
+      ${outCount?`<span class="stat">${outCount} من التحاليل الأساسية خارج النطاق المرجعي</span>`:""}
+    </div>
+  </header>
+  <nav class="tabs">
+    <button data-tab="overview" class="active">نظرة عامة</button>
+    <button data-tab="trend">التطور</button>
+    <button data-tab="reports">التقارير</button>
+  </nav>
+
+  <section class="tab active" id="tab-overview">
+    <div class="grid">${KEY_TESTS.map(cardHTML).join("")}</div>
+    <h2 class="sec">كل التحاليل — أحدث قيمة</h2>
+    <input type="search" id="search" placeholder="ابحث عن تحليل…">
+    <div class="grid" id="all-cards" style="margin-top:12px">
+      ${allTests.filter(n=>!KEY_TESTS.includes(n)).map(n=>
+        `<div data-name="${esc((AR_NAMES[n]||"")+" "+n).toLowerCase()}">${cardHTML(n)}</div>`).join("")}
+    </div>
+  </section>
+
+  <section class="tab" id="tab-trend">
+    <select id="test-select">${allTests.map(n=>
+      `<option value="${esc(n)}">${esc(AR_NAMES[n]||n)} — ${esc(n)}</option>`).join("")}</select>
+    <div class="chart-card">
+      <div class="chart-head">
+        <strong id="chart-title"></strong>
+        <label class="toggle" id="log-wrap" style="display:none">
+          <input type="checkbox" id="log-toggle" checked> مقياس لوغاريتمي</label>
+      </div>
+      <div id="chart" dir="ltr"></div>
+      <div id="readings"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-reports">
+    ${years.map(y=>`<div class="year">${y}</div>`+
+      reports.filter(r=>r.visitDate.startsWith(y)).reverse().map((r,i)=>`
+      <details class="report" ${y===years[0]&&i===0?"open":""}>
+        <summary><span>${fmtDate(r.visitDate)}</span>
+          <span class="lab en">${esc(r.labName)}${r.patientAge?` · ${r.patientAge} سنة`:""}</span></summary>
+        <div class="body">
+          <table><thead><tr><th>التحليل</th><th class="num">النتيجة</th><th>النطاق المرجعي</th></tr></thead>
+          <tbody>${r.results.map(x=>`<tr class="${outOfRange(x)?"out":""}">
+            <td>${esc(AR_NAMES[x.testName]||x.testName)}<br><small class="en" style="color:var(--muted)">${esc(x.testName)}</small></td>
+            <td class="num"><strong>${esc(x.valueDisplay)}</strong> ${esc(x.unit)}
+              ${x.flag?`<span class="flag">${esc(x.flag)}</span>`:""}</td>
+            <td class="en">${esc(x.refText)}</td></tr>`).join("")}</tbody></table>
+          ${r.comment?`<div class="comment">${esc(r.comment)}</div>`:""}
+        </div>
+      </details>`).join("")).join("")}
+  </section>
+
+  <p class="disclaimer">صفحة سجل شخصي لمتابعة نتائج التحاليل عبر الوقت، وليست نصيحة طبية.
+  القيم والنطاقات المرجعية منقولة كما هي من تقارير المعامل.</p>`;
+
+  document.querySelectorAll("nav.tabs button").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active",b===btn));
+      document.querySelectorAll("section.tab").forEach(s=>
+        s.classList.toggle("active",s.id==="tab-"+btn.dataset.tab));
+    });
+  });
+  const search=document.getElementById("search");
+  search.addEventListener("input",()=>{
+    const q=search.value.trim().toLowerCase();
+    document.querySelectorAll("#all-cards > div").forEach(d=>{
+      d.style.display=!q||d.dataset.name.includes(q)?"":"none";});
+  });
+  const sel=document.getElementById("test-select");
+  const logToggle=document.getElementById("log-toggle");
+  function drawChart(){
+    const name=sel.value;
+    const showLog=LOG_TESTS.has(name);
+    document.getElementById("log-wrap").style.display=showLog?"flex":"none";
+    document.getElementById("chart-title").textContent=
+      `${AR_NAMES[name]||name} (${name})`;
+    document.getElementById("chart").innerHTML=chartSVG(name,showLog&&logToggle.checked);
+    document.getElementById("readings").innerHTML=readingsTable(name);
+  }
+  sel.addEventListener("change",drawChart);
+  logToggle.addEventListener("change",drawChart);
+  drawChart();
+}
+async function main(){
+  const keyBytes=keyFromHash();
+  if(!keyBytes||keyBytes.length!==32){
+    showMessage("الرابط غير مكتمل",
+      "هذه الصفحة تحتاج رابطًا كاملًا يحتوي على مفتاح الوصول. من فضلك اطلب الرابط الكامل من صاحب النتائج.");
+    return;
+  }
+  try{
+    const res=await fetch("data.enc.json?v="+Date.now(),{cache:"no-store"});
+    if(!res.ok)throw new Error("fetch");
+    const enc=await res.json();
+    const key=await crypto.subtle.importKey("raw",keyBytes,{name:"AES-GCM"},false,["decrypt"]);
+    const plain=await crypto.subtle.decrypt(
+      {name:"AES-GCM",iv:b64ToBytes(enc.iv)},key,b64ToBytes(enc.data));
+    DATA=JSON.parse(new TextDecoder().decode(plain));
+    render();
+  }catch(e){
+    showMessage("تعذّر فتح النتائج",
+      "الرابط قد يكون غير صحيح أو البيانات غير متاحة حاليًا. تأكد من نسخ الرابط كاملًا وحاول مرة أخرى.");
+  }
+}
+main();
+</script>
+</body>
+</html>
