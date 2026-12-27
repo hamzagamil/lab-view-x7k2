@@ -37,6 +37,12 @@ def redact(url):
     q = "&".join(sorted(k + "=…" for k in urllib.parse.parse_qs(u.query))) if u.query else ""
     return path + (("?" + q) if q else "")
 
+_lines = []
+_orig_print = print
+def print(*args, **kwargs):
+    _lines.append(" ".join(str(a) for a in args))
+    _orig_print(*args, **kwargs)
+
 def main():
     user, password = os.environ.get("LAB_USER"), os.environ.get("LAB_PASS")
     if not user or not password:
@@ -81,4 +87,14 @@ def main():
     print("RESULT:", "still-on-login" if "login" in final.lower() else "signed-in")
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit as e:
+        print("EXIT:", e)
+        raise
+    except Exception as e:
+        print("ERROR:", type(e).__name__, str(e)[:200])
+        raise
+    finally:
+        with open("probe-result.txt", "w", encoding="utf-8") as f:
+            f.write("\n".join(_lines) + "\n")
