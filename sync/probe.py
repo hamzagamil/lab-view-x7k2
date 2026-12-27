@@ -57,8 +57,10 @@ def main():
     page = parse(html)
     if not page.forms:
         sys.exit("No form found on login page.")
-    form = page.forms[0]
-    print(f"form: method={form['method']} action_path={redact(urllib.parse.urljoin(LOGIN_URL, form['action'] or LOGIN_URL))}")
+    for idx, f in enumerate(page.forms):
+        print(f"form[{idx}]: method={f['method']} action_path={redact(urllib.parse.urljoin(LOGIN_URL, f['action'] or LOGIN_URL))} inputs={[i['name'] or i['id'] for i in f['inputs']]}")
+    form = next((f for f in page.forms if any("pass" in (i["name"] or i["id"]).lower() for i in f["inputs"])), page.forms[0])
+    print(f"chosen form: method={form['method']} action_path={redact(urllib.parse.urljoin(LOGIN_URL, form['action'] or LOGIN_URL))}")
     for i in form["inputs"]:
         print(f"  input name={i['name']!r} id={i['id']!r} type={i['type']} has_value={bool(i['value'])}")
     data, user_field, pass_field = {}, None, None
