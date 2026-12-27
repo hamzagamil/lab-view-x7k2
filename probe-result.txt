@@ -26,3 +26,7 @@ SNIPPET: MaxRows: end, StartIndex: start, InsuranceID: $scope.InsuranceID } var 
 ng-models: ['Email', 'accessionNo', 'accessionNoFrom', 'accessionNoTo', 'patientNo', 'visitDateFrom', 'visitDateTo']
 ng-clicks: ['SearchResult(true)', 'SendActivation();', "SetLanguage('ar-eg');", "SetLanguage('en-us');", 'getActivationCode()', 'grid.appScope.reportLinkClicked(row.entity.ID,row.entity.IsReviewed)']
 inputs landing: [('culture', 'hidden'), ('CurrentUrl', 'hidden'), ('Type', 'hidden'), ('action', 'hidden')]
+SearchResults: 200 bytes=44154
+response type: list len: 73
+row keys: ['AccessionNumber', 'ClinicRefNo', 'ID', 'InsuranceID', 'IsClicked', 'IsReviewed', 'PatientName', 'PatientNo', 'RecordsCount', 'TestService', 'URL2', 'VisitTime']
+row value types: {'PatientName': 'str', 'PatientNo': 'str', 'VisitTime': 'str', 'ID': 'int', 'AccessionNumber': 'str', 'TestService': 'str', 'ClinicRefNo': 'NoneType', 'URL2': 'str', 'IsReviewed': 'int', 'IsClicked': 'int', 'RecordsCount': 'int', 'InsuranceID': 'NoneType'}
