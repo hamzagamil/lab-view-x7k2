@@ -21,3 +21,8 @@ landing form[1]: method=post action_path=/ inputs=[]
 buttons: []
 onclick handlers: []
 table rows: 0 cells: 0
+SNIPPET:  AccessionNumberTo: $scope.accessionNoTo, FileNo: $scope.accessionNo, PatientName: $scope.PatientName, MaxRows: end, StartIndex: start, InsuranceID: $scope.InsuranceID } var SearchCriteria = JSON.stringify(data); var urlpath = "PatientResult/SearchResults"; $scope.imgShow = true; $http({ method: 'POST', url: WebResultURL + '/Result/SearchResults', data: data, headers: { 'Content-Type': "application/json" } }).then(function (res) { //for (var i = #; i < res.data.length; i++) { 
+SNIPPET: MaxRows: end, StartIndex: start, InsuranceID: $scope.InsuranceID } var SearchCriteria = JSON.stringify(data); var urlpath = "PatientResult/SearchResults"; $scope.imgShow = true; $http({ method: 'POST', url: WebResultURL + '/Result/SearchResults', data: data, headers: { 'Content-Type': "application/json" } }).then(function (res) { //for (var i = #; i < res.data.length; i++) { // res.data[i].VisitTime = res.data[i].VisitTime; //} if (res.data != null && res.data.length > #) { 
+ng-models: ['Email', 'accessionNo', 'accessionNoFrom', 'accessionNoTo', 'patientNo', 'visitDateFrom', 'visitDateTo']
+ng-clicks: ['SearchResult(true)', 'SendActivation();', "SetLanguage('ar-eg');", "SetLanguage('en-us');", 'getActivationCode()', 'grid.appScope.reportLinkClicked(row.entity.ID,row.entity.IsReviewed)']
+inputs landing: [('culture', 'hidden'), ('CurrentUrl', 'hidden'), ('Type', 'hidden'), ('action', 'hidden')]
