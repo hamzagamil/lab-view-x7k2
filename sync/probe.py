@@ -98,6 +98,15 @@ def main():
     print("buttons:", re.findall(r'<button[^>]*?(?:id|name)="([^"]+)"', after)[:20])
     print("onclick handlers:", sorted({re.sub(r"\d+", "#", h)[:80] for h in re.findall(r'onclick="([^"]+)"', after)})[:20])
     print("table rows:", after.lower().count("<tr"), "cells:", after.lower().count("<td"))
+    # Stage 3: how the page calls SearchResults (code shape only, digits redacted).
+    for m in re.finditer(r"SearchResults", after):
+        snippet = after[max(0, m.start()-400):m.start()+400]
+        snippet = re.sub(r"\d+", "#", snippet)
+        snippet = re.sub(r"\s+", " ", snippet)
+        print("SNIPPET:", snippet[:800])
+    print("ng-models:", sorted(set(re.findall(r'ng-model="([^"]+)"', after))))
+    print("ng-clicks:", sorted({re.sub(r"\d+", "#", x) for x in re.findall(r'ng-click="([^"]+)"', after)}))
+    print("inputs landing:", [(i["name"] or i["id"], i["type"]) for f in parse(after).forms for i in f["inputs"]])
 
 if __name__ == "__main__":
     try:
