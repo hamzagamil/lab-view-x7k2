@@ -87,6 +87,17 @@ def main():
     print(f"link patterns ({len(patterns)}):")
     for p in patterns: print(f"  {p}")
     print("RESULT:", "still-on-login" if "login" in final.lower() else "signed-in")
+    # Stage 2: structure of the landing page (no text values printed).
+    import collections
+    tags = collections.Counter(re.findall(r"<(\w+)", after.lower()))
+    print("tags:", dict(tags.most_common(15)))
+    print("script srcs:", [redact(urllib.parse.urljoin(final, x)) for x in re.findall(r'<script[^>]+src="([^"]+)"', after)])
+    print("inline endpoint patterns:", sorted({redact(x) for x in re.findall(r'["\'](/[A-Za-z][\w/.-]*)["\']', after)}))
+    for idx, f in enumerate(parse(after).forms):
+        print(f"landing form[{idx}]: method={f['method']} action_path={redact(urllib.parse.urljoin(final, f['action'] or final))} inputs={[(i['name'] or i['id'], i['type']) for i in f['inputs']]}")
+    print("buttons:", re.findall(r'<button[^>]*?(?:id|name)="([^"]+)"', after)[:20])
+    print("onclick handlers:", sorted({re.sub(r"\d+", "#", h)[:80] for h in re.findall(r'onclick="([^"]+)"', after)})[:20])
+    print("table rows:", after.lower().count("<tr"), "cells:", after.lower().count("<td"))
 
 if __name__ == "__main__":
     try:
