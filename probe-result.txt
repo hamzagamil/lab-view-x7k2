@@ -1,0 +1,1 @@
+EXIT: LAB_USER / LAB_PASS secrets are not set.
