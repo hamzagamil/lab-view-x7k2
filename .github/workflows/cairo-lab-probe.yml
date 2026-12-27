@@ -1,0 +1,15 @@
+name: Lab sync probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probe portal structure (redacted output only)
+        env:
+          LAB_USER: ${{ secrets.LAB_USER }}
+          LAB_PASS: ${{ secrets.LAB_PASS }}
+        run: python3 sync/probe.py
