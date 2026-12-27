@@ -144,6 +144,24 @@ def main():
         snippet = re.sub(r"\s+", " ", re.sub(r"\d+", "#", after[m.start():m.start()+700]))
         print("CLICK SNIPPET:", snippet[:700])
         break
+    # Stage 6: fetch one reviewed report, structure only.
+    try:
+        rows = _json.loads(body)
+        target = next(r for r in rows if r.get("URL2") and r.get("IsReviewed"))
+        url = urllib.parse.urljoin(BASE + "/", target["URL2"].lstrip("/"))
+        with opener.open(url, timeout=30) as r:
+            raw = r.read()
+            print(f"report fetch: {r.status} type={r.headers.get_content_type()} bytes={len(raw)} path={redact(r.geturl())}")
+        text = raw.decode("utf-8", "replace")
+        if text.lstrip().startswith("<"):
+            import collections as _c
+            print("report tags:", dict(_c.Counter(re.findall(r"<(\w+)", text.lower())).most_common(12)))
+            print("report endpoint patterns:", sorted({redact(x) for x in re.findall(r'["\'](/[A-Za-z][\w/.-]*)["\']', text)})[:25])
+            print("report script srcs:", [redact(urllib.parse.urljoin(url, x)) for x in re.findall(r'<script[^>]+src="([^"]+)"', text)])
+        else:
+            print("report head bytes:", raw[:8])
+    except Exception as e:
+        print("stage6 error:", type(e).__name__, str(e)[:150])
 
 if __name__ == "__main__":
     try:
