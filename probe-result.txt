@@ -13,3 +13,11 @@ cookies now: ['ASP.NET_SessionId']
 link patterns (1):
   /
 RESULT: signed-in
+tags: {'div': 46, 'script': 20, 'input': 13, 'link': 7, 'label': 7, 'button': 6, 'span': 6, 'meta': 4, 'a': 4, 'fieldset': 3, 'p': 3, 'html': 2, 'head': 2, 'body': 2, 'style': 2}
+script srcs: ['/Scripts/jquery-#.#.#.min.js', '/Scripts/jquery-#.#.#.min.js', '/Scripts/bootstrap.min.js', '/Scripts/angular.min.js', '/Scripts/ui-grid.min.js', '/Scripts/angular-route.js', '/Scripts/angular-touch.js', '/Scripts/angular-animate.js', '/Scripts/angular-translate.min.js', '/Scripts/angular-translate-loader-static-files.js', '/Scripts/ui-grid.js', '/Scripts/angular-ui/ui-bootstrap.js', '/Scripts/DateTimePicker/moment.min.js', '/Scripts/DateTimePicker/bootstrap-datetimepicker.min.js', '/Scripts/DateTimePicker/angular-eonasdan-datetimepicker.min.js']
+inline endpoint patterns: ['/Areas/CairoLab/assets/Images/banner_ar.jpg', '/Areas/CairoLab/assets/Styles/ResultStyle.css', '/Content/bootstrap.min.css', '/Content/bootstrap.rtl.min.css', '/Content/font-awesome/css/font-awesome.css', '/Content/font-awesome/css/font-awesome.min.css', '/Content/ui-grid.min.css', '/Images/Loader.gif', '/Result/GetActivationCode', '/Result/ReportLinkClicked', '/Result/SearchResults', '/Result/SendActivationCode', '/Result/SetCulture', '/Scripts/DateTimePicker/angular-eonasdan-datetimepicker.min.js', '/Scripts/DateTimePicker/bootstrap-datetimepicker.min.css', '/Scripts/DateTimePicker/bootstrap-datetimepicker.min.js', '/Scripts/DateTimePicker/moment.min.js', '/Scripts/Resources/lang_', '/Scripts/angular-animate.js', '/Scripts/angular-route.js', '/Scripts/angular-touch.js', '/Scripts/angular-translate-loader-static-files.js', '/Scripts/angular-translate.min.js', '/Scripts/angular-ui/ui-bootstrap.js', '/Scripts/angular.min.js', '/Scripts/bootstrap.min.js', '/Scripts/jquery-#.#.#.min.js', '/Scripts/ui-grid.js', '/Scripts/ui-grid.min.js']
+landing form[0]: method=post action_path=/Result/SetCulture inputs=[('culture', 'hidden'), ('CurrentUrl', 'hidden'), ('Type', 'hidden'), ('action', 'hidden')]
+landing form[1]: method=post action_path=/ inputs=[]
+buttons: []
+onclick handlers: []
+table rows: 0 cells: 0
