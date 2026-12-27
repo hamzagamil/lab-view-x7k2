@@ -36,3 +36,5 @@ IsReviewed values: [0, 1]
 URL2 patterns: ['', '/Pages/Master/ReportViewer.htm?id=…']
 URL2 empty count: 1
 CLICK SNIPPET: reportLinkClicked(row.entity.ID,row.entity.IsReviewed)" title="{{row.entity.URL#}}" target="_blank">Report</a></div>' + '<div ng-if="(row.entity.IsReviewed==# || row.entity.IsReviewed == false) " style="text-align:center;">نتائج التحاليل لم تعتمد بعد</div>', } ],onRegisterApi: function (gridApi) { $scope.gridApi = gridApi; $scope.gridApi.core.on.sortChanged($scope, function (grid, sortColumns) { $scope.gridSort = sortColumns[#]; if (sortColumns.length == #) { paginationOptions.sort = null; 
+report fetch: 200 type=text/html bytes=4146 path=/Pages/Master/ReportViewer.htm?id=…
+report head bytes: b'\xef\xbb\xbf<!DOC'
