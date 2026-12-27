@@ -161,6 +161,10 @@ def main():
             print("iframe srcs:", [redact(urllib.parse.urljoin(url, x)) for x in re.findall(r'<iframe[^>]+src="([^"]+)"', text)])
             print("report inputs:", [(m.group(1), m.group(2)) for m in re.finditer(r'<input[^>]*?(?:name|id)="([^"]+)"[^>]*?type="([^"]+)"', text)])
             print("inline js urls:", sorted({redact(x) for x in re.findall(r'(?:src|href|location|url)\s*[:=]\s*["\']([^"\']+)["\']', text)}))
+            for m in re.finditer(r"<iframe[^>]*>", text):
+                print("iframe tag:", re.sub(r"\d+", "#", m.group(0))[:300])
+            for m in re.finditer(r"<script(?![^>]+src)[^>]*>(.*?)</script>", text, re.S):
+                print("inline script:", re.sub(r"\s+", " ", re.sub(r"\d+", "#", m.group(1)))[:900])
         else:
             print("report head bytes:", raw[:8])
     except Exception as e:
