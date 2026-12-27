@@ -1,1 +1,8 @@
-EXIT: LAB_USER / LAB_PASS secrets are not set.
+login page: 200 path=/Login?Type=… bytes=17105
+cookies set: ['ASP.NET_SessionId']
+form: method=post action_path=/Login/SetCulture
+  input name='culture' id='' type=hidden has_value=False
+  input name='CurrentUrl' id='' type=hidden has_value=False
+  input name='Type' id='' type=hidden has_value=False
+  input name='action' id='' type=hidden has_value=False
+EXIT: Could not identify fields (user=None, pass=None).
