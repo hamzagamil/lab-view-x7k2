@@ -167,16 +167,19 @@ def main():
                 print("inline script:", re.sub(r"\s+", " ", re.sub(r"\d+", "#", m.group(1)))[:900])
             # Stage 7: CSV export shape (header + counts only, no values).
             qs = urllib.parse.urlparse(url).query
-            csv_url = BASE + "/Pages/Master/Report_CSV.aspx?" + qs
-            with opener.open(csv_url, timeout=30) as r:
-                raw_csv = r.read()
-                print(f"csv fetch: {r.status} type={r.headers.get_content_type()} bytes={len(raw_csv)}")
-            csv_text = raw_csv.decode("utf-8-sig", "replace")
-            lines = [ln for ln in csv_text.splitlines() if ln.strip()]
-            print("csv lines:", len(lines))
-            if lines:
-                print("csv header:", lines[0][:500])
-                print("csv columns per line:", sorted({ln.count(",") + 1 for ln in lines})[:10])
+            for name in ["Report_CSV", "Report_Excel", "Report_DefaultView", "Report_pdfDownload"]:
+                u = BASE + f"/Pages/Master/{name}.aspx?" + qs
+                try:
+                    with opener.open(u, timeout=30) as r:
+                        raw = r.read()
+                        print(f"{name}: {r.status} type={r.headers.get_content_type()} bytes={len(raw)} head={raw[:4]!r}")
+                        if name == "Report_DefaultView":
+                            t = raw.decode("utf-8-sig", "replace")
+                            import collections as _c2
+                            print("defaultview tags:", dict(_c2.Counter(re.findall(r"<(\w+)", t.lower())).most_common(10)))
+                            print("defaultview rows:", t.lower().count("<tr"), "cells:", t.lower().count("<td"))
+                except Exception as e:
+                    print(f"{name}: error {type(e).__name__} {str(e)[:80]}")
         else:
             print("report head bytes:", raw[:8])
     except Exception as e:
