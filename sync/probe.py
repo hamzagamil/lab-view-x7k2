@@ -165,6 +165,18 @@ def main():
                 print("iframe tag:", re.sub(r"\d+", "#", m.group(0))[:300])
             for m in re.finditer(r"<script(?![^>]+src)[^>]*>(.*?)</script>", text, re.S):
                 print("inline script:", re.sub(r"\s+", " ", re.sub(r"\d+", "#", m.group(1)))[:900])
+            # Stage 7: CSV export shape (header + counts only, no values).
+            qs = urllib.parse.urlparse(url).query
+            csv_url = BASE + "/Pages/Master/Report_CSV.aspx?" + qs
+            with opener.open(csv_url, timeout=30) as r:
+                raw_csv = r.read()
+                print(f"csv fetch: {r.status} type={r.headers.get_content_type()} bytes={len(raw_csv)}")
+            csv_text = raw_csv.decode("utf-8-sig", "replace")
+            lines = [ln for ln in csv_text.splitlines() if ln.strip()]
+            print("csv lines:", len(lines))
+            if lines:
+                print("csv header:", lines[0][:500])
+                print("csv columns per line:", sorted({ln.count(",") + 1 for ln in lines})[:10])
         else:
             print("report head bytes:", raw[:8])
     except Exception as e:
