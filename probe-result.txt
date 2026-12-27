@@ -40,3 +40,6 @@ report fetch: 200 type=text/html bytes=4146 path=/Pages/Master/ReportViewer.htm?
 report tags: {'td': 9, 'input': 8, 'center': 7, 'script': 3, 'link': 3, 'tr': 2, 'html': 1, 'head': 1, 'title': 1, 'body': 1, 'table': 1, 'iframe': 1}
 report endpoint patterns: []
 report script srcs: ['/js/searchhi.js', '/Scripts/searchhi.js']
+iframe srcs: []
+report inputs: [('btnDefaultView', 'button'), ('btnPDF', 'button'), ('btnXPX', 'button'), ('btnRichText', 'button'), ('btnExcel', 'button'), ('btnWebArchieve', 'button'), ('btnCSV', 'button'), ('btnXPS', 'button')]
+inline js urls: ['../../Scripts/searchhi.js', '../../Styles/ReportPage.css', '../../Styles/Site.css', '../../Styles/Site.min.css', '/js/searchhi.js']
