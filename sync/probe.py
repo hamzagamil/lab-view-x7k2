@@ -153,7 +153,7 @@ def main():
             raw = r.read()
             print(f"report fetch: {r.status} type={r.headers.get_content_type()} bytes={len(raw)} path={redact(r.geturl())}")
         text = raw.decode("utf-8", "replace")
-        if text.lstrip().startswith("<"):
+        if text.lstrip("\ufeff \t\r\n").startswith("<"):
             import collections as _c
             print("report tags:", dict(_c.Counter(re.findall(r"<(\w+)", text.lower())).most_common(12)))
             print("report endpoint patterns:", sorted({redact(x) for x in re.findall(r'["\'](/[A-Za-z][\w/.-]*)["\']', text)})[:25])
