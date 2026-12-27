@@ -130,6 +130,20 @@ def main():
             print("response not JSON:", type(e).__name__)
     except Exception as e:
         print("SearchResults error:", type(e).__name__, str(e)[:150])
+    # Stage 5: row grouping + report link shape (counts/patterns only).
+    try:
+        rows = _json.loads(body)
+        print("distinct VisitTime count:", len({r.get("VisitTime") for r in rows}))
+        print("distinct AccessionNumber count:", len({r.get("AccessionNumber") for r in rows}))
+        print("IsReviewed values:", sorted({r.get("IsReviewed") for r in rows}))
+        print("URL2 patterns:", sorted({redact(r.get("URL2") or "") for r in rows})[:5])
+        print("URL2 empty count:", sum(1 for r in rows if not r.get("URL2")))
+    except Exception as e:
+        print("stage5 error:", type(e).__name__)
+    for m in re.finditer(r"reportLinkClicked", after):
+        snippet = re.sub(r"\s+", " ", re.sub(r"\d+", "#", after[m.start():m.start()+700]))
+        print("CLICK SNIPPET:", snippet[:700])
+        break
 
 if __name__ == "__main__":
     try:
