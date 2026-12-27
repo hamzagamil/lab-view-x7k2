@@ -107,6 +107,29 @@ def main():
     print("ng-models:", sorted(set(re.findall(r'ng-model="([^"]+)"', after))))
     print("ng-clicks:", sorted({re.sub(r"\d+", "#", x) for x in re.findall(r'ng-click="([^"]+)"', after)}))
     print("inputs landing:", [(i["name"] or i["id"], i["type"]) for f in parse(after).forms for i in f["inputs"]])
+    # Stage 4: call SearchResults, print response shape only (keys/types/count).
+    import json as _json
+    payload = {"VisitDateFrom": None, "VisitDateTo": None, "AccessionNumberFrom": None,
+               "AccessionNumberTo": None, "FileNo": None, "PatientName": None,
+               "MaxRows": 100, "StartIndex": 0, "InsuranceID": None}
+    req = urllib.request.Request(BASE + "/Result/SearchResults",
+                                 data=_json.dumps(payload).encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with opener.open(req, timeout=30) as r:
+            body = r.read().decode("utf-8", "replace")
+            print(f"SearchResults: {r.status} bytes={len(body)}")
+        try:
+            data = _json.loads(body)
+            print("response type:", type(data).__name__, "len:", len(data) if hasattr(data, "__len__") else None)
+            rows = data if isinstance(data, list) else data.get("data") or data.get("Data") or []
+            if rows and isinstance(rows[0], dict):
+                print("row keys:", sorted(rows[0].keys()))
+                print("row value types:", {k: type(v).__name__ for k, v in rows[0].items()})
+        except Exception as e:
+            print("response not JSON:", type(e).__name__)
+    except Exception as e:
+        print("SearchResults error:", type(e).__name__, str(e)[:150])
 
 if __name__ == "__main__":
     try:
