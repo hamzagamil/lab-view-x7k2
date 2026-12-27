@@ -1,8 +1,15 @@
 login page: 200 path=/Login?Type=… bytes=17105
 cookies set: ['ASP.NET_SessionId']
-form: method=post action_path=/Login/SetCulture
-  input name='culture' id='' type=hidden has_value=False
-  input name='CurrentUrl' id='' type=hidden has_value=False
-  input name='Type' id='' type=hidden has_value=False
-  input name='action' id='' type=hidden has_value=False
-EXIT: Could not identify fields (user=None, pass=None).
+form[0]: method=post action_path=/Login/SetCulture inputs=['culture', 'CurrentUrl', 'Type', 'action']
+form[1]: method=post action_path=/ inputs=[]
+form[2]: method=post action_path=/Login inputs=['Type', 'UserName', 'Password']
+chosen form: method=post action_path=/Login
+  input name='Type' id='' type=hidden has_value=True
+  input name='UserName' id='UserName' type=text has_value=False
+  input name='Password' id='Password' type=password has_value=False
+filling user='UserName' pass='Password'
+after submit: 200 path=/Result bytes=28847
+cookies now: ['ASP.NET_SessionId']
+link patterns (1):
+  /
+RESULT: signed-in
