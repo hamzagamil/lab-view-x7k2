@@ -158,6 +158,9 @@ def main():
             print("report tags:", dict(_c.Counter(re.findall(r"<(\w+)", text.lower())).most_common(12)))
             print("report endpoint patterns:", sorted({redact(x) for x in re.findall(r'["\'](/[A-Za-z][\w/.-]*)["\']', text)})[:25])
             print("report script srcs:", [redact(urllib.parse.urljoin(url, x)) for x in re.findall(r'<script[^>]+src="([^"]+)"', text)])
+            print("iframe srcs:", [redact(urllib.parse.urljoin(url, x)) for x in re.findall(r'<iframe[^>]+src="([^"]+)"', text)])
+            print("report inputs:", [(m.group(1), m.group(2)) for m in re.finditer(r'<input[^>]*?(?:name|id)="([^"]+)"[^>]*?type="([^"]+)"', text)])
+            print("inline js urls:", sorted({redact(x) for x in re.findall(r'(?:src|href|location|url)\s*[:=]\s*["\']([^"\']+)["\']', text)}))
         else:
             print("report head bytes:", raw[:8])
     except Exception as e:
