@@ -1,0 +1,33 @@
+name: Lab sync
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Seed baseline only (mark current visits as seen)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "17 8 * * 0"
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cryptography
+        run: pip install --quiet cryptography
+      - name: Sync new lab reports (encrypted bundle)
+        env:
+          LAB_USER: ${{ secrets.LAB_USER }}
+          LAB_PASS: ${{ secrets.LAB_PASS }}
+          LAB_KEY: ${{ secrets.LAB_KEY }}
+          SEED: ${{ inputs.seed && '1' || '' }}
+        run: python3 sync/sync.py
+      - name: Commit state and any encrypted bundle
+        run: |
+          git config user.name "lab-sync"
+          git config user.email "lab-sync@users.noreply.github.com"
+          git add sync/state.json sync/inbox 2>/dev/null || git add sync/state.json
+          git diff --cached --quiet || git commit -m "Lab sync update"
+          git push
