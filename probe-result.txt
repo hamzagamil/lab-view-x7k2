@@ -30,3 +30,9 @@ SearchResults: 200 bytes=44154
 response type: list len: 73
 row keys: ['AccessionNumber', 'ClinicRefNo', 'ID', 'InsuranceID', 'IsClicked', 'IsReviewed', 'PatientName', 'PatientNo', 'RecordsCount', 'TestService', 'URL2', 'VisitTime']
 row value types: {'PatientName': 'str', 'PatientNo': 'str', 'VisitTime': 'str', 'ID': 'int', 'AccessionNumber': 'str', 'TestService': 'str', 'ClinicRefNo': 'NoneType', 'URL2': 'str', 'IsReviewed': 'int', 'IsClicked': 'int', 'RecordsCount': 'int', 'InsuranceID': 'NoneType'}
+distinct VisitTime count: 22
+distinct AccessionNumber count: 22
+IsReviewed values: [0, 1]
+URL2 patterns: ['', '/Pages/Master/ReportViewer.htm?id=…']
+URL2 empty count: 1
+CLICK SNIPPET: reportLinkClicked(row.entity.ID,row.entity.IsReviewed)" title="{{row.entity.URL#}}" target="_blank">Report</a></div>' + '<div ng-if="(row.entity.IsReviewed==# || row.entity.IsReviewed == false) " style="text-align:center;">نتائج التحاليل لم تعتمد بعد</div>', } ],onRegisterApi: function (gridApi) { $scope.gridApi = gridApi; $scope.gridApi.core.on.sortChanged($scope, function (grid, sortColumns) { $scope.gridSort = sortColumns[#]; if (sortColumns.length == #) { paginationOptions.sort = null; 
