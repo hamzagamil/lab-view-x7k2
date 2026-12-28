@@ -76,74 +76,93 @@ def main():
                                  headers={"Content-Type": "application/json"})
     with opener.open(req, timeout=30) as r:
         rows = json.loads(r.read().decode("utf-8", "replace"))
-    visits = {}
-    all_accessions = set()
+    # Group every row by visit. A visit is COMPLETE only when every one of
+    # its test rows is reviewed and has a report URL. Partial results keep
+    # the visit in "pending" even after a first bundle is delivered, and a
+    # new bundle is produced whenever the reviewed-row count grows.
+    all_rows, reviewed = {}, {}
     for row in rows:
-        all_accessions.add(row["AccessionNumber"])
+        a = row["AccessionNumber"]
+        all_rows.setdefault(a, []).append(row)
         if row.get("IsReviewed") and row.get("URL2"):
-            visits.setdefault(row["AccessionNumber"], []).append(row)
-    print(f"reviewed visits: {len(visits)}")
+            reviewed.setdefault(a, []).append(row)
+    complete = {a for a, rs in all_rows.items() if len(reviewed.get(a, [])) == len(rs)}
+    print(f"visits: {len(all_rows)} complete: {len(complete)}")
 
     def vid(accession):
         return hmac.new(key, accession.encode(), hashlib.sha256).hexdigest()
 
-    seen, pending = set(), set()
+    def visit_date(rs):
+        best = ""
+        for r in rs:
+            v = (r.get("VisitTime") or "").split(" ")[0]
+            parts = v.split("/")
+            if len(parts) == 3:
+                v = f"{parts[2]}-{parts[1]}-{parts[0]}"
+            best = max(best, v)
+        return best
+
+    seen, pending, counts = set(), set(), {}
     if os.path.exists(STATE):
         st = json.load(open(STATE))
         seen = set(st.get("seen", [])); pending = set(st.get("pending", []))
-    new = {a: rs for a, rs in visits.items() if vid(a) not in seen}
-    if os.environ.get("FORCE_LATEST") == "1" and visits:
-        def _vt(rs):
-            best = ""
-            for r in rs:
-                v = (r.get("VisitTime") or "").split(" ")[0]
-                parts = v.split("/")
-                if len(parts) == 3:
-                    v = f"{parts[2]}-{parts[1]}-{parts[0]}"
-                best = max(best, v)
-            return best
-        latest = max(visits, key=lambda a: _vt(visits[a]))
-        new = {latest: visits[latest]}
-        print("force-latest: rebundling most recent reviewed visit")
-    print(f"new visits: {len(new)}")
-    # A brand-new visit with no reviewed report yet = results still pending.
-    # Record it in "pending" so the checker can switch to frequent checks.
-    for a in all_accessions:
-        if a not in visits and vid(a) not in seen:
-            pending.add(vid(a))
-    pending -= {vid(a) for a in visits}
-    print(f"pending visits: {len(pending)}")
+        counts = {k: int(v) for k, v in st.get("counts", {}).items()}
+    if not counts and seen:
+        # One-time migration: baseline delivered counts for known visits,
+        # except the most recent one, which re-bundles once so any part
+        # delivered before this logic existed is compared downstream.
+        latest = max(all_rows, key=lambda a: visit_date(all_rows[a])) if all_rows else None
+        for a in all_rows:
+            if vid(a) in seen and a != latest:
+                counts[vid(a)] = len(reviewed.get(a, []))
+        print("migrated counts baseline")
+
+    # Pending = every incomplete visit, partial or not started.
+    pending = {vid(a) for a in all_rows if a not in complete}
+    print(f"pending (incomplete) visits: {len(pending)}")
+
+    def bundle(accession, rs):
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            meta = {"visitTime": rs[0].get("VisitTime"), "accession": accession,
+                    "tests": [r.get("TestService") for r in rs],
+                    "complete": accession in complete,
+                    "reviewedRows": len(rs), "totalRows": len(all_rows[accession])}
+            z.writestr("meta.json", json.dumps(meta, ensure_ascii=False))
+            for idx, row in enumerate(rs):
+                qs = urllib.parse.urlparse(row["URL2"]).query
+                pdf_url = BASE + "/Pages/Master/Report_pdfDownload.aspx?" + qs
+                with opener.open(pdf_url, timeout=60) as r:
+                    z.writestr(f"report-{idx}.pdf", r.read())
+        iv = os.urandom(12)
+        ct = AESGCM(key).encrypt(iv, buf.getvalue(), None)
+        blob = json.dumps({"iv": base64.b64encode(iv).decode(),
+                           "data": base64.b64encode(ct).decode()})
+        os.makedirs(INBOX, exist_ok=True)
+        path = os.path.join(INBOX, vid(accession)[:16] + ".enc")
+        with open(path, "w") as f:
+            f.write(blob)
+        print(f"bundled visit -> {path} ({len(rs)}/{len(all_rows[accession])} reports, complete={accession in complete})")
 
     if os.environ.get("SEED") == "1":
-        seen |= {vid(a) for a in all_accessions}
-        pending = set()
+        seen = {vid(a) for a in complete}
+        counts = {vid(a): len(reviewed.get(a, [])) for a in all_rows}
         print("seeded baseline, no downloads")
+    elif os.environ.get("FORCE_LATEST") == "1" and reviewed:
+        latest = max(reviewed, key=lambda a: visit_date(all_rows[a]))
+        bundle(latest, reviewed[latest])
+        counts[vid(latest)] = len(reviewed[latest])
     else:
-        os.makedirs(INBOX, exist_ok=True)
-        for accession, rs in new.items():
-            buf = io.BytesIO()
-            with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-                meta = {"visitTime": rs[0].get("VisitTime"), "accession": accession,
-                        "tests": [r.get("TestService") for r in rs]}
-                z.writestr("meta.json", json.dumps(meta, ensure_ascii=False))
-                for idx, row in enumerate(rs):
-                    qs = urllib.parse.urlparse(row["URL2"]).query
-                    pdf_url = BASE + "/Pages/Master/Report_pdfDownload.aspx?" + qs
-                    with opener.open(pdf_url, timeout=60) as r:
-                        z.writestr(f"report-{idx}.pdf", r.read())
-            iv = os.urandom(12)
-            ct = AESGCM(key).encrypt(iv, buf.getvalue(), None)
-            blob = json.dumps({"iv": base64.b64encode(iv).decode(),
-                               "data": base64.b64encode(ct).decode()})
-            path = os.path.join(INBOX, vid(accession)[:16] + ".enc")
-            with open(path, "w") as f:
-                f.write(blob)
-            seen.add(vid(accession))
-            print(f"bundled new visit -> {path} ({len(rs)} reports)")
+        for a, rs in reviewed.items():
+            if len(rs) > counts.get(vid(a), 0):
+                bundle(a, rs)
+                counts[vid(a)] = len(rs)
+    seen = {vid(a) for a in complete if counts.get(vid(a), 0) >= len(all_rows[a])}
 
     os.makedirs("sync", exist_ok=True)
     with open(STATE, "w") as f:
-        json.dump({"seen": sorted(seen), "pending": sorted(pending)}, f)
+        json.dump({"seen": sorted(seen), "pending": sorted(pending),
+                   "counts": counts}, f)
 
 
 if __name__ == "__main__":
