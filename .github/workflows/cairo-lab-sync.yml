@@ -6,6 +6,10 @@ on:
         description: "Seed baseline only (mark current visits as seen)"
         type: boolean
         default: false
+      force_latest:
+        description: "Re-bundle the most recent reviewed visit"
+        type: boolean
+        default: false
   schedule:
     - cron: "17 6,18 * * *"
 permissions:
@@ -23,6 +27,7 @@ jobs:
           LAB_PASS: ${{ secrets.LAB_PASS }}
           LAB_KEY: ${{ secrets.LAB_KEY }}
           SEED: ${{ inputs.seed && '1' || '' }}
+          FORCE_LATEST: ${{ inputs.force_latest && '1' || '' }}
         run: python3 sync/sync.py
       - name: Commit state and any encrypted bundle
         run: |
