@@ -93,7 +93,16 @@ def main():
         seen = set(st.get("seen", [])); pending = set(st.get("pending", []))
     new = {a: rs for a, rs in visits.items() if vid(a) not in seen}
     if os.environ.get("FORCE_LATEST") == "1" and visits:
-        latest = max(visits, key=lambda a: max((r.get("VisitTime") or "") for r in visits[a]))
+        def _vt(rs):
+            best = ""
+            for r in rs:
+                v = (r.get("VisitTime") or "").split(" ")[0]
+                parts = v.split("/")
+                if len(parts) == 3:
+                    v = f"{parts[2]}-{parts[1]}-{parts[0]}"
+                best = max(best, v)
+            return best
+        latest = max(visits, key=lambda a: _vt(visits[a]))
         new = {latest: visits[latest]}
         print("force-latest: rebundling most recent reviewed visit")
     print(f"new visits: {len(new)}")
