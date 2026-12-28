@@ -77,7 +77,9 @@ def main():
     with opener.open(req, timeout=30) as r:
         rows = json.loads(r.read().decode("utf-8", "replace"))
     visits = {}
+    all_accessions = set()
     for row in rows:
+        all_accessions.add(row["AccessionNumber"])
         if row.get("IsReviewed") and row.get("URL2"):
             visits.setdefault(row["AccessionNumber"], []).append(row)
     print(f"reviewed visits: {len(visits)}")
@@ -85,14 +87,23 @@ def main():
     def vid(accession):
         return hmac.new(key, accession.encode(), hashlib.sha256).hexdigest()
 
-    seen = set()
+    seen, pending = set(), set()
     if os.path.exists(STATE):
-        seen = set(json.load(open(STATE)).get("seen", []))
+        st = json.load(open(STATE))
+        seen = set(st.get("seen", [])); pending = set(st.get("pending", []))
     new = {a: rs for a, rs in visits.items() if vid(a) not in seen}
     print(f"new visits: {len(new)}")
+    # A brand-new visit with no reviewed report yet = results still pending.
+    # Record it in "pending" so the checker can switch to frequent checks.
+    for a in all_accessions:
+        if a not in visits and vid(a) not in seen:
+            pending.add(vid(a))
+    pending -= {vid(a) for a in visits}
+    print(f"pending visits: {len(pending)}")
 
     if os.environ.get("SEED") == "1":
-        seen |= {vid(a) for a in visits}
+        seen |= {vid(a) for a in all_accessions}
+        pending = set()
         print("seeded baseline, no downloads")
     else:
         os.makedirs(INBOX, exist_ok=True)
@@ -119,7 +130,7 @@ def main():
 
     os.makedirs("sync", exist_ok=True)
     with open(STATE, "w") as f:
-        json.dump({"seen": sorted(seen)}, f)
+        json.dump({"seen": sorted(seen), "pending": sorted(pending)}, f)
 
 
 if __name__ == "__main__":
