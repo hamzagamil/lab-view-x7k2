@@ -92,6 +92,10 @@ def main():
         st = json.load(open(STATE))
         seen = set(st.get("seen", [])); pending = set(st.get("pending", []))
     new = {a: rs for a, rs in visits.items() if vid(a) not in seen}
+    if os.environ.get("FORCE_LATEST") == "1" and visits:
+        latest = max(visits, key=lambda a: max((r.get("VisitTime") or "") for r in visits[a]))
+        new = {latest: visits[latest]}
+        print("force-latest: rebundling most recent reviewed visit")
     print(f"new visits: {len(new)}")
     # A brand-new visit with no reviewed report yet = results still pending.
     # Record it in "pending" so the checker can switch to frequent checks.
